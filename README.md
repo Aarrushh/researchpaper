@@ -1,16 +1,28 @@
 # Rendering for Machine Readers
 
-**Text rendering was built for human eyes. Vision-language models read it secondhand. This project asks what text drawn *for the model* would look like, and starts measuring it.**
+Every font and page we use was designed for people. AI now reads those pages too, and every page costs computing power. I want to know what text would look like if it were drawn for the machine, so AI can read more for less.
 
-Python package: `mrr`. Status: experiments finished and frozen (`analysis-freeze-v2`); paper in progress, expected by the end of November 2026.
+**The goal is cheaper AI. I haven't shown that yet.** This is what I have so far:
 
-For the theory behind the study in plain words (how a model sees a page, phase and coherence, every study's question and result, and what the evidence does and does not support), open **[docs/paper_guide.html](docs/paper_guide.html)** in a browser.
+| | |
+|---|---|
+| **What I did** | Drew text in many different ways, gave it to five open AI models, and scored 40,788 transcriptions by how many characters they got wrong. |
+| **What I found** | The model matters far more than the design. Two models with the same page setup differed by a factor of 4.4 in how much text they could take from one piece of an image. After that come the kind of text and how full the page is. |
+| **Did it save anything?** | Only two of the five models read more text per token from an image than from normal text: 2.3 and 2.5 times as much, and only on ordinary prose. On random letters, none did. (A token is the unit of work an AI model gets through.) |
+| **What failed** | My layout rules didn't carry over to new models. Lining letters up with the model's own grid made random text harder to read, not easier. |
+| **What isn't true yet** | I haven't measured any saving in computing power. Fewer tokens should mean less work for the hardware, but that still has to be tested. |
+
+**Read more:** the [preprint (PDF)](paper/rendering_for_machine_readers.pdf), or the theory in plain words in [docs/paper_guide.html](docs/paper_guide.html) (download it and open it in a browser).
+
+**Status:** the experiments are finished and frozen (`analysis-freeze-v2`), and the paper is still in progress. The Python package is called `mrr`.
+
+The rest of this page is the technical part.
 
 ---
 
 ## 1. The vision
 
-Every font, hinting rule and anti-aliasing filter we use was tuned for the human visual system. Vision-language models (VLMs) see differently. They cut an image into a fixed grid of patches, merge those into vision tokens, and hand the tokens to a language model. Text rendered for people is a lossy, accidental input format for that pipeline.
+Fonts, hinting rules and anti-aliasing filters were all tuned for the human visual system. Vision-language models (VLMs) see differently. They cut an image into a fixed grid of patches, merge those into vision tokens, and hand the tokens to a language model. Text rendered for people is a lossy, accidental input format for that pipeline.
 
 More and more systems now feed text to models *as images*: screenshots, documents, and visual text compression, where long context is drawn onto a page to spend fewer tokens (DeepSeek-OCR, Glyph). In those systems, rendering decides how much text each vision token can carry before errors creep in.
 
@@ -40,7 +52,7 @@ Each result carries its status:
 - **The patch grid matters, but only where glyphs share a phase** [C]. With every glyph at the same offset against the grid, error rises and falls periodically, mostly at the patch period, for all three Study 1 readers. Ordinary text shifted sideways shows no phase effect, because its glyphs already land at every offset (`reports/tables/full/harmonics.csv`).
 - **A mechanism, then a preregistered test of it.** Snapping one glyph into each patch-wide slot was predicted to help. It *raised* error on random text, by +0.162, +0.114 and +0.046 CER [C]. The cause was in the decoder: wide letters take two slots and leave white gaps that the model writes as spaces [P]. Study 2 tested the fix, a monospace font whose advance is exactly one patch. It removed the false spaces on all four random-text readers (−0.17 to −0.24 inserted spaces per character, H3) [C] (`reports/tables/study2/paired.csv`).
 - **A calibration protocol for any reader.** It costs **16–74 GPU-minutes** on a laptop GPU per reader [E]. It measures how error falls with text size and what one vision token carries at 1% error. Readers with identical patch geometry differ by about 4.4×. At 1% CER on prose, Qwen2.5-VL-3B's vision token carries about 10.4 characters and InternVL3-2B's about 2.4 [E][P] (`reports/tables/load/readoff_tokens.csv`).
-- **The first price for visual text compression per reader** [E][P]. At 1% CER on prose, only the Qwen pair's vision tokens beat text tokens: 2.27× and 2.46× the characters of a text token. On random strings no reader reaches 1×; the best is 0.58×.
+- **A price for visual text compression, reader by reader** [E][P]. At 1% CER on prose, only the Qwen pair's vision tokens beat text tokens: 2.27× and 2.46× the characters of a text token. On random strings no reader reaches 1×; the best is 0.58×.
 - **Infrastructure others can reuse.** It includes a byte-exact renderer, a sweep runner, scoring that separates misreading from model behaviour (skipped lines, chat preambles, case changes), and paired and harmonic statistics. A freeze checks **44,989 hashed files** and regenerates **37 tables** byte for byte. The test suite has **846 tests**.
 
 ## 3. What the study failed at, and why it matters
@@ -106,13 +118,13 @@ make help              # every target
 | `reports/tables/`, `reports/figures/` | every number and figure in the paper |
 | `docs/` | plan, pipeline, data dictionary, decision log, and the theory guide |
 | `LAB_NOTEBOOK.md` | dated record of everything that was done |
-| `paper/` | the paper's LaTeX skeleton |
+| `paper/` | the paper: preprint PDF and LaTeX files |
 
 The hardware for every run was one RTX 5060 laptop GPU (8 GB) with 32 GB of RAM, using greedy decoding and a single prompt. Qwen2.5-VL-7B ran in 4-bit NF4; the other readers ran in bfloat16.
 
 ## 6. The paper
 
-The paper is in progress, **expected by the end of November 2026**. It will report the mechanisms, Study 2's preregistered tests and the calibration method, and every claim will name its table and status. Until it is out, this repository and `docs/paper_guide.html` are the record of the work.
+The paper is in progress. The current version is the [preprint (PDF)](paper/rendering_for_machine_readers.pdf). It reports the mechanisms, Study 2's preregistered tests and the calibration method. This repository and `docs/paper_guide.html` are the full record of the work.
 
 ## Licence
 
