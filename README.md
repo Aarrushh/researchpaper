@@ -1,20 +1,36 @@
 # Rendering for Machine Readers
 
-Every font and page we use was designed for people. AI now reads those pages too, and every page costs computing power. I want to know what text would look like if it were drawn for the machine, so AI can read more for less.
+**How should text be drawn when the reader is an AI, not a person?**
 
-**The goal is cheaper AI. I haven't shown that yet.** This is what I have so far:
+AI research · Sole author, paper in second draft · September 2026 to now
+
+## The idea
+
+Every font and page we use was designed for people. AI now reads those pages too, and it sees them differently. It cuts a page into small squares and turns them into tokens, the unit of work an AI model gets through. Every token costs computing power.
+
+I want to know what text would look like if it were drawn for the machine. If each token could carry more text, AI could understand the same information with less computing power.
+
+**That's the goal. I haven't shown it yet.** The first step is finding out what changes how well AI reads text from an image, and that's what this project tests.
+
+## What I did
+
+- Designed two studies and a calibration test on how font and layout affect AI reading text from images; ran 40,788 readings across five vision-language models on one laptop GPU, using Claude to help write the code
+- Found that two models with the same input grid differed 4.4x in how much text they could read accurately
+- Wrote an [11-rule guide](spec/RENDERING_SPEC.md) to rendering text for AI
+- Now revising the paper after feedback from a professor and an industry researcher
+
+## What I found
 
 | | |
 |---|---|
-| **What I did** | Drew text in many different ways, gave it to five open AI models, and scored 40,788 transcriptions by how many characters they got wrong. |
-| **What I found** | The model matters far more than the design. Two models with the same page setup differed by a factor of 4.4 in how much text they could take from one piece of an image. After that come the kind of text and how full the page is. |
-| **Did it save anything?** | Only two of the five models read more text per token from an image than from normal text: 2.3 and 2.5 times as much, and only on ordinary prose. On random letters, none did. (A token is the unit of work an AI model gets through.) |
+| **What matters most** | The model matters far more than the design. After that come the kind of text and how full the page is. |
+| **Did it save anything?** | Only two of the five models read more text per token from an image than from normal text: 2.3 and 2.5 times as much, and only on ordinary prose. On random letters, none did. |
 | **What failed** | My layout rules didn't carry over to new models. Lining letters up with the model's own grid made random text harder to read, not easier. |
 | **What isn't true yet** | I haven't measured any saving in computing power. Fewer tokens should mean less work for the hardware, but that still has to be tested. |
 
-**Read more:** the [preprint (PDF)](paper/rendering_for_machine_readers.pdf), or the theory in plain words in [docs/paper_guide.html](docs/paper_guide.html) (download it and open it in a browser).
+**Read more:** the [paper so far (PDF)](paper/rendering_for_machine_readers.pdf), or [the theory in plain words](https://raw.githack.com/Aarrushh/researchpaper/main/docs/paper_guide.html). A page called "One more step" may come up first. Click **Open the page**.
 
-**Status:** the experiments are finished and frozen (`analysis-freeze-v2`), and the paper is still in progress. The Python package is called `mrr`.
+The experiments are finished and frozen (`analysis-freeze-v2`). The Python package is called `mrr`.
 
 The rest of this page is the technical part.
 
@@ -36,7 +52,7 @@ The hypothesis behind the work: if text is drawn to fit how encoders actually re
 
 ## 2. What this repo shows
 
-Three studies on five open VLMs (Qwen2.5-VL-3B, Qwen2.5-VL-7B, InternVL3-2B, SmolVLM-2.2B and SmolVLM-500M): **40,788 transcription rows** plus a 216-row size ladder, all on one laptop GPU. Every hypothesis was preregistered and tagged before data were read. Every table regenerates byte for byte from the frozen rows.
+Two preregistered studies and a calibration on five open VLMs (Qwen2.5-VL-3B, Qwen2.5-VL-7B, InternVL3-2B, SmolVLM-2.2B and SmolVLM-500M): **40,788 transcription rows** plus a 216-row size ladder, all on one laptop GPU. Every hypothesis was preregistered and tagged before data were read. Every table regenerates byte for byte from the frozen rows.
 
 Each result carries its status:
 
